@@ -281,7 +281,7 @@ impl Glyph for BackArrow {
     }
 
     fn paint(&self, painter: &egui::Painter, tokens: &UiTokens, rect: egui::Rect, color: egui::Color32, mirrored: bool) {
-        let icon = IconSpec::svg(IconId::new(if mirrored { "railBackRtl" } else { "railBack" })).data_color(DataColor::new(color));
+        let icon = IconSpec::svg(IconId::new(if mirrored { "chevronRight" } else { "chevronLeft" })).data_color(DataColor::new(color));
         let square = egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(tokens.size.icon.md));
         paint_icon(painter, tokens, craft::i18n::Direction::Ltr, square, &icon);
     }
