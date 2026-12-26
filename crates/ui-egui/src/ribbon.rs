@@ -213,6 +213,10 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         && tab != app.ui.tab
     {
         let _ = app.run("ui.tab", json!({"tab": tab}));
+        // Clicking a document ribbon tab while the ribbon is collapsed expands it again.
+        if clicked && tab != "File" && app.ui.ribbon_collapsed {
+            let _ = app.run("ui.collapseRibbon", json!({}));
+        }
         // A click on a tab name keeps typing in the document (#1093): the press moves focus off the page when the pass
         // ends, so the page takes the keyboard back after it. A tab reached with the keys or pressed by a screen reader
         // keeps it, and File's page has its own focus.
