@@ -252,15 +252,20 @@ fn page_body(ui: &mut Ui, app: &mut WordApp, page: &str) {
     }
 }
 
-// Keep the command's focus ring and hit square, but leave its surface clear in every state.
-// SideMenu would paint a hover band across the whole target, beyond the arrow's outline.
+// RustyFiles command-button look for the side-menu Back button: 32x32 rounded square (6 px radius),
+// subtle tinted surface at rest, hover/pressed fills, hairline border, and crisp medium back arrow.
 const BACK: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("wordcraft.file-back", |tokens: &Tokens| {
-    let clear = Rgba::TRANSPARENT;
     let ink = tokens.color.text.normal;
-    VariantLook::new(States::new(clear, clear, clear, clear), States::new(ink, ink, ink, ink.with_alpha(110))).radius(RadiusStep::Full)
+    let fill = tokens.color.surface.control;
+    let hover = tokens.color.state.hover;
+    let pressed = tokens.color.state.pressed;
+    let border = tokens.color.line.border;
+    VariantLook::new(States::new(fill, hover, pressed, Rgba::TRANSPARENT), States::new(ink, ink, ink, ink.with_alpha(110)))
+        .radius(RadiusStep::Control)
+        .edge(States::new(border, border, border, Rgba::TRANSPARENT))
 });
 
-/// The return arrow uses the button's current ink and a larger drawing inside its square hit area.
+/// The return arrow uses the button's current ink at a crisp command-button icon size.
 #[derive(craft::ui::contract::MemoProps)]
 struct BackArrow;
 
@@ -271,30 +276,24 @@ impl Glyph for BackArrow {
 
     fn paint(&self, painter: &egui::Painter, tokens: &UiTokens, rect: egui::Rect, color: egui::Color32, mirrored: bool) {
         let icon = IconSpec::svg(IconId::new(if mirrored { "railBackRtl" } else { "railBack" })).data_color(DataColor::new(color));
-        let square = egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(tokens.size.icon.lg * 1.6));
+        let square = egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(tokens.size.icon.md));
         paint_icon(painter, tokens, craft::i18n::Direction::Ltr, square, &icon);
     }
 }
 
 fn back_button(ui: &mut Ui) {
-    // Centre the hit square on the same leading column as Home. Its sides stay inert (#3041).
+    // Align the 32x32 command button cleanly with the leading icon column of Home; sides stay inert (#3041).
     let env = Env::of(ui);
     let pad = &env.tokens.space.pad;
     let icon = env.tokens.size.icon.lg;
-    let side = icon + 2.0 * pad.segment;
-    // The header contributes to the rail's intrinsic width. Claim only the icon column.
-    let width = icon + 2.0 * pad.roomy;
+    let side = 32.0_f32;
+    let width = side.max(icon + 2.0 * pad.roomy);
     let available = ui.available_rect_before_wrap();
-    let (_, mut row) = ui.allocate_space(egui::vec2(width, side));
+    let (_, mut row) = ui.allocate_space(egui::vec2(width, side + 4.0));
     row.max.x = available.right();
     let (column, _) = Flow::new(row, env.direction.is_rtl()).take_start(width);
     let hit = egui::Rect::from_center_size(column.center(), egui::Vec2::splat(side));
-    let back = IconButton::command(IconSpec::glyph(&BackArrow), BackstagePageCommand::Back).variant(Variant::Custom(BACK)).show_at(ui, hit);
-    if back.enabled() && back.hovered() {
-        // The side menu's 10% hover and 18% press layers, confined to the inside of the ring.
-        let ink = env.tokens.color.text.normal.with_alpha(if back.held { 46 } else { 26 });
-        ui.painter().circle_filled(hit.center(), icon * 0.72, rgba_color(ink));
-    }
+    let _ = IconButton::command(IconSpec::glyph(&BackArrow), BackstagePageCommand::Back).variant(Variant::Custom(BACK)).show_at(ui, hit);
 }
 
 /// The side menu: Back, one button per page (the page buttons are one inspected region, from which
