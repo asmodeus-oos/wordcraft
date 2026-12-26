@@ -476,15 +476,16 @@ fn a_header_band_as_tall_as_the_page_leaves_the_text_room() {
     let (left, s) = room("29.7cm", "1cm");
     assert!(left >= 36.0 - 0.05, "text room {left}: {s:?}");
     // The header still starts at the page margin; the text right after as much band as fits.
-    assert!(near(s.header, cm(2.0)) && near(s.margin_top, s.page_h - cm(3.0) - 36.0), "{s:?}");
+    // `fo:min-height` includes the band's spacing (#12026): 1.5cm + 1cm = 2.5cm footer margin.
+    assert!(near(s.header, cm(2.0)) && near(s.margin_top, s.page_h - cm(2.5) - 36.0), "{s:?}");
     // A footer as tall as the page leaves it too, and so do both at once.
     let (left, s) = room("0.5cm", "29.7cm");
-    assert!(left >= 36.0 - 0.05 && near(s.margin_top, cm(2.75)), "text room {left}: {s:?}");
+    assert!(left >= 36.0 - 0.05 && near(s.margin_top, cm(2.5)), "text room {left}: {s:?}");
     let (left, s) = room("29.7cm", "29.7cm");
     assert!(left >= 36.0 - 0.05, "text room {left}: {s:?}");
-    // Bands that fit are as stated.
+    // Bands that fit are as stated (height includes spacing).
     let (_, s) = room("0.5cm", "1cm");
-    assert!(near(s.margin_top, cm(2.75)) && near(s.margin_bottom, cm(3.0)), "{s:?}");
+    assert!(near(s.margin_top, cm(2.5)) && near(s.margin_bottom, cm(2.5)), "{s:?}");
 }
 
 #[test]
