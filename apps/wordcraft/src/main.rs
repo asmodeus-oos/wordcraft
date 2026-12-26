@@ -861,10 +861,7 @@ fn main() -> eframe::Result {
             .with_inner_size([1440.0, 920.0])
             .with_min_inner_size(wordcraft_ui_egui::window_geometry::MIN_SIZE)
             .with_drag_and_drop(true)
-            .with_transparent(true)
-            .with_fullsize_content_view(true)
-            .with_titlebar_shown(false)
-            .with_title_shown(false),
+            .with_transparent(true),
         ..Default::default()
     };
     if let Some(icon) = app_icon() {
@@ -904,6 +901,10 @@ fn main() -> eframe::Result {
     };
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     let x11 = false;
+    let backend = if x11 { Backend::X11 } else { Backend::from_env() };
+    let frame_decision =
+        craft::window::policy::decide_for(craft::window::Prefix::new("WORDCRAFT"), backend, craft::window::policy::TitleBarPref::Integrated);
+    options.viewport = craft::window::policy::apply(options.viewport, &frame_decision.frame);
     // What the OS asks of a running app arrives here; its wake repaints once the window exists.
     let repaint: Arc<OnceLock<egui::Context>> = Arc::new(OnceLock::new());
     let (intake, sender) = FileIntake::new(Wake::new({
@@ -978,9 +979,10 @@ fn main() -> eframe::Result {
                 .lang(lang.craft_lang())
                 .build(),
         );
-        let shell = ShellInfo::current().backend(if x11 { Backend::X11 } else { Backend::from_env() });
+        let shell = ShellInfo::current().backend(backend);
         let mut spec = InstallSpec::new(shell, Arc::new(SystemWindows))
             .app_id(wordcraft_ui_egui::os_window::app_id())
+            .frame(frame_decision.clone())
             .system(SystemReader::start(wake))
             .clipboard(Clipboard::new(SystemClipboard::new().decoder(decode_png)))
             .placement(placement);
