@@ -257,6 +257,8 @@ impl WordApp {
         env.sizes = std::sync::Arc::clone(&APP_SIZES);
         // Windows can show its own I-beam white over a light field (#7757, #8983); other platforms ignore this.
         env.values.set(WindowsTextCursor::Painted);
+        // RustyFiles aesthetic: no resting gray splitter lines between docked panes and the workspace card.
+        env.values.set(craft::ui::docking::SplitterRest::Clear);
         env
     }
 

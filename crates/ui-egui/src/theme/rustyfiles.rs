@@ -62,7 +62,7 @@ fn light_pins(translucent: bool) -> Pins {
     }
     colors.insert(T::SurfaceControl, black(0.04));
     colors.insert(T::LineBorder, black(0.08));
-    colors.insert(T::LineDivider, black(0.07));
+    colors.insert(T::LineDivider, Rgba::TRANSPARENT);
     colors.insert(T::LineControlEdge, black(0.18));
     colors.insert(T::TextNormal, black(0.90));
     colors.insert(T::TextMuted, black(0.68));
@@ -99,7 +99,7 @@ fn dark_pins(translucent: bool) -> Pins {
     }
     colors.insert(T::SurfaceControl, white(0.055));
     colors.insert(T::LineBorder, white(0.09));
-    colors.insert(T::LineDivider, white(0.07));
+    colors.insert(T::LineDivider, Rgba::TRANSPARENT);
     colors.insert(T::LineControlEdge, white(0.18));
     colors.insert(T::TextNormal, white(0.94));
     colors.insert(T::TextMuted, white(0.74));
@@ -126,7 +126,7 @@ fn black_oled_pins() -> Pins {
     colors.insert(T::SurfaceSunken, white(0.05));
     colors.insert(T::SurfaceControl, white(0.06));
     colors.insert(T::LineBorder, white(0.14));
-    colors.insert(T::LineDivider, white(0.12));
+    colors.insert(T::LineDivider, Rgba::TRANSPARENT);
     colors.insert(T::LineControlEdge, white(0.22));
     colors.insert(T::TextNormal, Rgba::WHITE);
     colors.insert(T::TextMuted, white(0.76));
