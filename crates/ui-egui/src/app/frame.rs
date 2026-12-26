@@ -142,13 +142,14 @@ impl WordApp {
                 panes::show(app, ui, |ui, _cx, app| {
                     // RustyFiles workspace silhouette: central document canvas sits inside an
                     // 8 px rounded floating card with a 1 px hairline border, separating it from
-                    // the translucent sidebar panes and window backdrop.
+                    // the translucent sidebar panes and window backdrop. The outer frame stays
+                    // transparent so `SurfaceCanvas` paints once inside and lets OS vibrancy shine
+                    // cleanly around the open document paper.
                     let tokens = craft::ui::runtime::env::Env::of(ui).tokens.clone();
                     let radius = egui::CornerRadius::same(tokens.shape.radius.surface.max(8.0).round() as u8);
-                    let fill = craft::ui::style::rgba_color(tokens.color.surface.canvas);
                     let stroke = egui::Stroke::new(1.0, craft::ui::style::rgba_color(tokens.color.line.border));
                     egui::Frame::new()
-                        .fill(fill)
+                        .fill(egui::Color32::TRANSPARENT)
                         .stroke(stroke)
                         .corner_radius(radius)
                         .outer_margin(egui::Margin::symmetric(8, 4))

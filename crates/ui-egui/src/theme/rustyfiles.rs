@@ -44,13 +44,13 @@ fn light_pins(translucent: bool) -> Pins {
     use ColorToken as T;
     let mut colors = BTreeMap::new();
     if translucent {
-        colors.insert(T::SurfaceBackground, alpha(0xF3, 0xF3, 0xF3, 0.30));
+        colors.insert(T::SurfaceBackground, alpha(0xF6, 0xF6, 0xF8, 0.08));
         colors.insert(T::SurfaceChrome, Rgba::TRANSPARENT);
-        colors.insert(T::SurfaceCanvas, alpha(0xFF, 0xFF, 0xFF, 0.50));
-        colors.insert(T::SurfacePage, alpha(0xFF, 0xFF, 0xFF, 0.50));
-        colors.insert(T::SurfacePanel, alpha(0xFF, 0xFF, 0xFF, 0.72));
-        colors.insert(T::SurfaceRaised, alpha(0xF9, 0xF9, 0xF9, 0.94));
-        colors.insert(T::SurfaceSunken, alpha(0xFF, 0xFF, 0xFF, 0.72));
+        colors.insert(T::SurfaceCanvas, alpha(0xFF, 0xFF, 0xFF, 0.24));
+        colors.insert(T::SurfacePage, alpha(0xFF, 0xFF, 0xFF, 0.24));
+        colors.insert(T::SurfacePanel, alpha(0xFF, 0xFF, 0xFF, 0.46));
+        colors.insert(T::SurfaceRaised, alpha(0xFF, 0xFF, 0xFF, 0.84));
+        colors.insert(T::SurfaceSunken, alpha(0xFF, 0xFF, 0xFF, 0.52));
     } else {
         colors.insert(T::SurfaceBackground, Rgba::rgb(0xF3, 0xF3, 0xF3));
         colors.insert(T::SurfaceChrome, Rgba::rgb(0xF3, 0xF3, 0xF3));
@@ -81,12 +81,12 @@ fn dark_pins(translucent: bool) -> Pins {
     use ColorToken as T;
     let mut colors = BTreeMap::new();
     if translucent {
-        colors.insert(T::SurfaceBackground, alpha(0x20, 0x20, 0x20, 0.40));
+        colors.insert(T::SurfaceBackground, alpha(0x18, 0x18, 0x1A, 0.14));
         colors.insert(T::SurfaceChrome, Rgba::TRANSPARENT);
-        colors.insert(T::SurfaceCanvas, alpha(0x14, 0x14, 0x14, 0.45));
-        colors.insert(T::SurfacePage, alpha(0x14, 0x14, 0x14, 0.45));
-        colors.insert(T::SurfacePanel, alpha(0x26, 0x26, 0x28, 0.72));
-        colors.insert(T::SurfaceRaised, alpha(0x2C, 0x2C, 0x2E, 0.94));
+        colors.insert(T::SurfaceCanvas, alpha(0x12, 0x12, 0x14, 0.24));
+        colors.insert(T::SurfacePage, alpha(0x12, 0x12, 0x14, 0.24));
+        colors.insert(T::SurfacePanel, alpha(0x22, 0x22, 0x26, 0.44));
+        colors.insert(T::SurfaceRaised, alpha(0x2A, 0x2A, 0x2E, 0.86));
         colors.insert(T::SurfaceSunken, white(0.06));
     } else {
         colors.insert(T::SurfaceBackground, Rgba::rgb(0x20, 0x20, 0x20));
