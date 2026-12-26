@@ -84,10 +84,7 @@ struct ControlFrame {
 struct CheckTarget {
     rect: Rect,
     checked: bool,
-    radio: Option<RadioAccess>,
-}
-
-struct RadioAccess {
+    radio: bool,
     label: String,
     locked: bool,
 }
@@ -204,7 +201,7 @@ impl Component for ContentControls<'_> {
                 .sense(Sense::CLICK | Sense::KEEP_FOCUS)
                 .priority(handle)
                 .cursor(CursorIcon::PointingHand)
-                .pointer_only("Developer > Check Box ticks the control the caret is in");
+                .pointer_only("developer.toggleCheckBox toggles the check box");
         }
         if let Some(b) = self.button.map(|last| button_rect(last, cx.style)) {
             cx.part(PartRef::from(BUTTON), HitShape::Rect(b))
@@ -220,8 +217,7 @@ impl Component for ContentControls<'_> {
         for (i, target) in self.checks.iter().enumerate() {
             let part = CHECK.at(i as u64);
             let primary_click = cx.part_if_declared(part).is_some_and(|r| clicked(&r.press.phase));
-            let access_click =
-                target.radio.as_ref().is_some_and(|radio| !radio.locked) && matches!(cx.part_activated(part), Some(FireSource::Access));
+            let access_click = !target.locked && matches!(cx.part_activated(part), Some(FireSource::Access));
             if primary_click || access_click {
                 self.toggled = Some(i);
             }
@@ -262,16 +258,11 @@ impl Component for ContentControls<'_> {
     fn access(&self, access: &mut Access, _: &Cx<'_, Self>) {
         for (i, target) in self.checks.iter().enumerate() {
             let part = CHECK.at(i as u64);
-            if let Some(radio) = &target.radio {
-                let node = access.node(part, Role::RADIO_BUTTON);
-                node.name = Name::Text(radio.label.clone());
-                node.flags.set(Flags::CHECKED, target.checked);
-                node.enabled = !radio.locked;
-            } else {
-                let node = access.node(part, Role::CHECK_BOX);
-                node.name = Name::Text(tl!("Check box").to_string());
-                node.flags.set(Flags::CHECKED, target.checked);
-            }
+            let role = if target.radio { Role::RADIO_BUTTON } else { Role::CHECK_BOX };
+            let node = access.node(part, role);
+            node.name = Name::Text(target.label.clone());
+            node.flags.set(Flags::CHECKED, target.checked);
+            node.enabled = !target.locked;
         }
         if self.button.is_some() {
             access.node(PartRef::from(BUTTON), Role::BUTTON).name = Name::Text(tl!("Choose item").to_string());
@@ -303,11 +294,16 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
     for r in all.iter().filter(|r| matches!(r.control.kind, ControlKind::CheckBox { .. })).take(MAX_FRAMED) {
         if let Some(rect) = frames(app, layout, body, r).first().copied() {
             let checked = matches!(r.control.kind, ControlKind::CheckBox { checked: true, .. });
-            let radio = r.control.radio_state().map(|_| RadioAccess {
-                label: if r.control.title.is_empty() { tl!("Radio choice").to_string() } else { r.control.title.clone() },
-                locked: !r.control.lock.can_edit(),
-            });
-            checks.push(CheckTarget { rect, checked, radio });
+            let radio = r.control.radio_state().is_some();
+            let label = if !r.control.title.is_empty() {
+                r.control.title.clone()
+            } else if radio {
+                tl!("Radio choice").to_string()
+            } else {
+                tl!("Check box").to_string()
+            };
+            let locked = !r.control.lock.can_edit();
+            checks.push(CheckTarget { rect, checked, radio, label, locked });
             check_at.push(r.content_start());
         }
     }
@@ -754,5 +750,46 @@ mod tests {
         click_at(&mut h, tick);
         assert!(check_box_is_ticked(&h), "the click ticks the box");
         assert!(page_focused(&h), "the click gives the keyboard back to the page");
+    }
+
+    /// #11893: a check box exposes its title, supports AccessKit click parity with radio choices,
+    /// and reports its locked state as disabled while ignoring AccessKit clicks.
+    #[test]
+    fn a_check_box_exposes_title_lock_and_accesskit_click_parity() {
+        use egui::accesskit::{Role, Toggled};
+        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("First\nSecond")), Default::default());
+        app.run("caret.set", json!({"pos": Pos::body(0, 0)})).unwrap();
+        app.run("developer.checkBox", json!({"tag": "terms", "title": "Accept terms"})).unwrap();
+        app.run("caret.set", json!({"pos": Pos::body(1, 0)})).unwrap();
+        app.run("developer.checkBox", json!({"tag": "plain"})).unwrap();
+        let mut h = harness(app);
+
+        // Untitled box keeps fallback name.
+        assert_eq!(h.get_by_role_and_label(Role::CheckBox, "Check box").accesskit_node().toggled(), Some(Toggled::False));
+
+        // Titled box exposes its title, toggles via AccessKit Click from a ribbon field, focuses the page, and undoes in one step.
+        let depth = h.state().session.undo_depth();
+        focus_font_size(&mut h);
+        let terms = h.get_by_role_and_label(Role::CheckBox, "Accept terms");
+        assert!(!terms.accesskit_node().is_disabled());
+        assert_eq!(terms.accesskit_node().toggled(), Some(Toggled::False));
+        terms.click_accesskit();
+        crate::test_harness::frames(&mut h, 3);
+        let terms = h.get_by_role_and_label(Role::CheckBox, "Accept terms");
+        assert_eq!(terms.accesskit_node().toggled(), Some(Toggled::True));
+        assert!(page_focused(&h), "AccessKit click returns keyboard focus to the page");
+        assert_eq!(h.state().session.undo_depth(), depth + 1);
+        h.state_mut().run("edit.undo", json!({})).unwrap();
+        crate::test_harness::frames(&mut h, 2);
+        assert_eq!(h.get_by_role_and_label(Role::CheckBox, "Accept terms").accesskit_node().toggled(), Some(Toggled::False));
+
+        // Locking marks the node disabled and ignores AccessKit clicks.
+        h.state_mut().run("developer.properties", json!({"control": "terms", "lockEdit": true})).unwrap();
+        crate::test_harness::frames(&mut h, 2);
+        let terms = h.get_by_role_and_label(Role::CheckBox, "Accept terms");
+        assert!(terms.accesskit_node().is_disabled(), "a locked check box reports disabled");
+        terms.click_accesskit();
+        crate::test_harness::frames(&mut h, 3);
+        assert_eq!(h.get_by_role_and_label(Role::CheckBox, "Accept terms").accesskit_node().toggled(), Some(Toggled::False));
     }
 }
