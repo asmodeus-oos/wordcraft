@@ -22,6 +22,8 @@ mod control_tests;
 mod dialogs_tests;
 #[path = "tests/ribbon.rs"]
 mod ribbon_tests;
+#[path = "tests/rustyfiles_ui.rs"]
+mod rustyfiles_ui_tests;
 
 fn mod_key(key: egui::Key) -> egui::Event {
     egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::COMMAND }
@@ -996,13 +998,18 @@ fn web_layout_fills_the_window_width() {
     frame(&mut a, 1400.0, tick);
     assert_eq!(a.session.view.web_width, wide, "no change without a resize");
     let page = first_page(&a).unwrap();
-    // The page view keeps its `PageSpacing::side` gutter clear on both sides; the page fills the rest of the window,
-    // so it uses the full room up to the PageView gutter rather than the wider rail width, without overflowing.
+    // The page view sits inside the floating workspace card and keeps its `PageSpacing::side` gutter clear on both
+    // sides; the page fills the rest of the card, which itself spans the window width.
+    let area = a.canvas.canvas_rect().expect("canvas rect");
     let gutter = a.canvas.page_side.expect("page view records its side gutter");
     let rail = craft::ui::runtime::env::Env::of_root(&ctx).tokens.size.rail.width;
+    assert!(area.left() <= 16.0 && area.right() >= 1400.0 - 16.0, "workspace card spans the window: {area:?}");
     assert!(gutter < rail, "Productivity PageView gutter ({gutter}) is narrower than the rail width ({rail})");
-    assert!((page.left() - gutter).abs() <= 4.0, "page starts at the left gutter ({gutter}): {page:?}");
-    assert!(page.right() >= 1400.0 - gutter - 4.0 && page.right() <= 1400.0 - gutter + 4.0, "page fills to the right gutter ({gutter}): {page:?}");
+    assert!((page.left() - (area.left() + gutter)).abs() <= 4.0, "page starts at the left gutter ({gutter}) inside {area:?}: {page:?}");
+    assert!(
+        page.right() >= area.right() - gutter - 4.0 && page.right() <= area.right() - gutter + 4.0,
+        "page fills to the right gutter ({gutter}) inside {area:?}: {page:?}"
+    );
     // A window drag: the width holds while the size keeps changing, then follows once it settles.
     for w in [1300.0, 1100.0, 900.0, 700.0, 500.0] {
         frame(&mut a, w, tick);
@@ -1045,12 +1052,17 @@ fn web_layout_fills_the_window_width() {
         let input = egui::RawInput { events: vec![], time: Some(step as f64 * tick), screen_rect: Some(screen), ..Default::default() };
         crate::test_harness::pass(&fresh_ctx, &mut fresh, input);
     }
+    let fresh_area = fresh.canvas.canvas_rect().expect("fresh canvas rect");
     let fresh_gutter = fresh.canvas.page_side.expect("page view records its side gutter on first Web Layout pass");
     let fresh_page = first_page(&fresh).unwrap();
-    assert!((fresh_page.left() - fresh_gutter).abs() <= 4.0, "fresh Web Layout starts at the left gutter ({fresh_gutter}): {fresh_page:?}");
+    assert!(fresh_area.left() <= 16.0 && fresh_area.right() >= 1400.0 - 16.0, "fresh workspace card spans the window: {fresh_area:?}");
     assert!(
-        fresh_page.right() >= 1400.0 - fresh_gutter - 4.0 && fresh_page.right() <= 1400.0 - fresh_gutter + 4.0,
-        "fresh Web Layout fills to the right gutter ({fresh_gutter}): {fresh_page:?}"
+        (fresh_page.left() - (fresh_area.left() + fresh_gutter)).abs() <= 4.0,
+        "fresh Web Layout starts at the left gutter ({fresh_gutter}) inside {fresh_area:?}: {fresh_page:?}"
+    );
+    assert!(
+        fresh_page.right() >= fresh_area.right() - fresh_gutter - 4.0 && fresh_page.right() <= fresh_area.right() - fresh_gutter + 4.0,
+        "fresh Web Layout fills to the right gutter ({fresh_gutter}) inside {fresh_area:?}: {fresh_page:?}"
     );
 }
 

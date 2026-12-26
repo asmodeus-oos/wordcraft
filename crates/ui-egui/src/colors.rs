@@ -763,10 +763,10 @@ impl Glyph for SwatchShares {
         let width = rect.width() / self.0.len().max(1) as f32;
         for (at, share) in self.0.iter().enumerate() {
             let part = Rect::from_min_size(rect.min + vec2(width * at as f32, 0.0), vec2(width, rect.height()));
-            painter.rect_filled(part, 0.0, color32(rgb_of(*share)));
+            painter.rect_filled(part, 2.0, color32(rgb_of(*share)));
         }
         let stroke = Stroke::new(StrokeWidth::Thin.points(tokens, painter.pixels_per_point()), color);
-        painter.rect_stroke(rect, 0.0, stroke, StrokeKind::Inside);
+        painter.rect_stroke(rect, 4.0, stroke, StrokeKind::Inside);
     }
 }
 

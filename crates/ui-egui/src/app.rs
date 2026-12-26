@@ -31,15 +31,23 @@ pub(crate) use commands::works_without_document;
 #[cfg(test)]
 pub(crate) use control::bind_agent_roots;
 
-/// WordCraft's own sizes over the size set. The display role is the File pages' titles (Info, Open, Print,
-/// Options…), production's 26 pt semibold over its 15 pt section headings; the suite's display size (38 pt) is a
-/// start screen's brand title, which WordCraft does not show.
+/// WordCraft's own sizes over the size set. Enforces the RustyFiles rounded corner ladder
+/// (`6 px` controls/buttons, `8 px` surfaces/panels, `12 px` windows) across both densities
+/// and the 26 pt File-page display title.
 static APP_SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> = std::sync::LazyLock::new(|| {
     use craft::theme::SizeValue;
-    let all = [("typography.display.size", 26.0), ("typography.display.line_height", 32.0)]
-        .into_iter()
-        .map(|(path, value)| (path.to_owned(), SizeValue::Number(value)))
-        .collect();
+    let all = [
+        ("typography.display.size", 26.0),
+        ("typography.display.line_height", 32.0),
+        ("radius.control", 6.0),
+        ("radius.button", 6.0),
+        ("radius.surface", 8.0),
+        ("radius.panel", 8.0),
+        ("radius.window", 12.0),
+    ]
+    .into_iter()
+    .map(|(path, value)| (path.to_owned(), SizeValue::Number(value)))
+    .collect();
     std::sync::Arc::new(craft::theme::AppSizes { all, ..Default::default() })
 });
 
@@ -134,6 +142,7 @@ impl WordApp {
             capture_token: 0,
             native_scale: 1.0,
             software_drawing: false,
+            os_material_active: false,
             auto_scale_limit: f32::INFINITY,
             legacy_interface_size: None,
             applied_editing: None,
@@ -232,10 +241,15 @@ impl WordApp {
         let point = self.ui.touchpad_scroll_speed.touchpad_factor();
         #[cfg(target_arch = "wasm32")]
         let point = self.ui.scroll_speed.wheel_factor();
+        let black_oled = self.ui.theme == theme::Appearance::Black;
+        let translucent = self.os_material_active && !black_oled && self.ui.backdrop_material.wants_translucency();
+        let os_accent = self.ctx.as_ref().and_then(|ctx| craft::ui::runtime::env::system_appearance(ctx).appearance.accent);
         let mut env = RootEnv::new()
             .scale(self.ui.interface_size.scale(self.native_scale, self.auto_scale_limit))
             .direction(direction)
             .mode(self.ui.theme.mode())
+            .library_theme(theme::rustyfiles::theme_def(translucent, black_oled))
+            .accents(Some(theme::rustyfiles::accent_seeds(os_accent)))
             .wheel_speed(WheelSpeed::new(line, point))
             .alt_code_pages(AltCodePages::new(ansi, oem))
             .set(ComponentSet::Productivity);
@@ -244,6 +258,35 @@ impl WordApp {
         // Windows can show its own I-beam white over a light field (#7757, #8983); other platforms ignore this.
         env.values.set(WindowsTextCursor::Painted);
         env
+    }
+
+    /// Reports whether the platform currently provides a live translucent window backdrop.
+    pub fn set_os_material_active(&mut self, active: bool) {
+        self.os_material_active = active;
+    }
+
+    /// Whether a live translucent OS backdrop is active (never true in OLED Black mode or Solid).
+    pub fn os_material_active(&self) -> bool {
+        self.os_material_active && self.ui.theme != theme::Appearance::Black && self.ui.backdrop_material.wants_translucency()
+    }
+
+    /// The clear colour for eframe: transparent when an OS material is active, else opaque background.
+    pub fn clear_color(&self) -> [f32; 4] {
+        if self.os_material_active() {
+            [0.0, 0.0, 0.0, 0.0]
+        } else {
+            theme::rustyfiles::fallback_clear_color(self.ui_is_dark(), self.ui.theme == theme::Appearance::Black)
+        }
+    }
+
+    /// The backdrop material preference (for desktop OS window updates).
+    pub fn backdrop_material(&self) -> theme::BackdropMaterial {
+        if self.ui.theme == theme::Appearance::Black { theme::BackdropMaterial::Solid } else { self.ui.backdrop_material }
+    }
+
+    /// Whether the interface draws in dark mode, `System` resolved.
+    pub fn ui_is_dark_public(&self) -> bool {
+        self.ui_is_dark()
     }
 
     /// The window is drawn by the processor (`on`), as the desktop app finds once it knows the

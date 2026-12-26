@@ -4,27 +4,30 @@
 use craft::theme::{ModeChoice, MotionChoice};
 use craft::ui::runtime::env::Scale;
 
-/// The interface theme setting (File › Options › General, View › Interface Theme): a fixed light or
-/// dark palette, or `System`, which follows the OS light/dark appearance live (#115). Dark page
-/// (View › Switch Modes) is separate: it changes how pages are drawn, never the interface (#312).
+/// The interface theme setting (File › Options › General, View › Interface Theme): a fixed light,
+/// dark, or pure black (OLED) palette, or `System`, which follows the OS light/dark appearance live
+/// (#115). Dark page (View › Switch Modes) is separate: it changes how pages are drawn, never the
+/// interface (#312).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(from = "String", into = "String")]
 pub enum Appearance {
     Light,
     Dark,
+    Black,
     #[default]
     System,
 }
 
 impl Appearance {
     /// In menu order.
-    pub const ALL: [Appearance; 3] = [Appearance::System, Appearance::Light, Appearance::Dark];
+    pub const ALL: [Appearance; 4] = [Appearance::System, Appearance::Light, Appearance::Dark, Appearance::Black];
 
     /// The value used in `ui.json` and by the `ui.theme` command.
     pub fn code(self) -> &'static str {
         match self {
             Appearance::Light => "light",
             Appearance::Dark => "dark",
+            Appearance::Black => "black",
             Appearance::System => "system",
         }
     }
@@ -38,6 +41,7 @@ impl Appearance {
         match self {
             Appearance::Light => "Light",
             Appearance::Dark => "Dark",
+            Appearance::Black => "Black (OLED)",
             Appearance::System => "Use system setting",
         }
     }
@@ -47,9 +51,93 @@ impl Appearance {
     pub fn mode(self) -> ModeChoice {
         match self {
             Appearance::Light => ModeChoice::Light,
-            Appearance::Dark => ModeChoice::Dark,
+            Appearance::Dark | Appearance::Black => ModeChoice::Dark,
             Appearance::System => ModeChoice::System,
         }
+    }
+}
+
+/// Behind-window backdrop material setting (File › Options › General).
+/// Translucent materials gracefully degrade to solid opaque fills when the OS or display server
+/// does not support them, or when `Appearance::Black` (OLED) is active.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(from = "String", into = "String")]
+pub enum BackdropMaterial {
+    #[default]
+    Automatic,
+    Solid,
+    Mica,
+    MicaAlt,
+    Acrylic,
+    Vibrancy,
+}
+
+impl BackdropMaterial {
+    /// In menu order.
+    pub const ALL: [BackdropMaterial; 6] = [
+        BackdropMaterial::Automatic,
+        BackdropMaterial::Solid,
+        BackdropMaterial::Mica,
+        BackdropMaterial::MicaAlt,
+        BackdropMaterial::Acrylic,
+        BackdropMaterial::Vibrancy,
+    ];
+
+    /// The value used in `ui.json` and by `ui.backdropMaterial` / `view.backdropMaterial`.
+    pub fn code(self) -> &'static str {
+        match self {
+            BackdropMaterial::Automatic => "automatic",
+            BackdropMaterial::Solid => "solid",
+            BackdropMaterial::Mica => "mica",
+            BackdropMaterial::MicaAlt => "micaAlt",
+            BackdropMaterial::Acrylic => "acrylic",
+            BackdropMaterial::Vibrancy => "vibrancy",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<BackdropMaterial> {
+        BackdropMaterial::ALL.into_iter().find(|m| m.code().eq_ignore_ascii_case(code.trim()))
+    }
+
+    /// The English label (translated with `tl!` where shown).
+    pub fn label(self) -> &'static str {
+        match self {
+            BackdropMaterial::Automatic => "Automatic",
+            BackdropMaterial::Solid => "Solid (opaque)",
+            BackdropMaterial::Mica => "Mica",
+            BackdropMaterial::MicaAlt => "Mica Alt",
+            BackdropMaterial::Acrylic => "Acrylic",
+            BackdropMaterial::Vibrancy => "Vibrancy",
+        }
+    }
+
+    /// Maps this preference onto `craft::window::Backdrop`.
+    pub fn window_backdrop(self) -> craft::window::Backdrop {
+        match self {
+            BackdropMaterial::Automatic => craft::window::Backdrop::Automatic,
+            BackdropMaterial::Solid => craft::window::Backdrop::Solid,
+            BackdropMaterial::Mica => craft::window::Backdrop::Mica,
+            BackdropMaterial::MicaAlt => craft::window::Backdrop::MicaAlt,
+            BackdropMaterial::Acrylic => craft::window::Backdrop::Acrylic,
+            BackdropMaterial::Vibrancy => craft::window::Backdrop::Vibrancy,
+        }
+    }
+
+    /// Whether this choice asks for behind-window translucency.
+    pub fn wants_translucency(self) -> bool {
+        self != BackdropMaterial::Solid
+    }
+}
+
+impl From<String> for BackdropMaterial {
+    fn from(s: String) -> Self {
+        BackdropMaterial::from_code(&s).unwrap_or_default()
+    }
+}
+
+impl From<BackdropMaterial> for String {
+    fn from(m: BackdropMaterial) -> Self {
+        m.code().to_string()
     }
 }
 
@@ -259,6 +347,8 @@ impl From<Animations> for String {
         a.code().to_string()
     }
 }
+
+pub mod rustyfiles;
 
 // owed by ribbon batch 2 (S-L348): the base items, until their readers port. Local items above shadow them.
 mod legacy;

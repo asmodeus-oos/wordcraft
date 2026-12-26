@@ -524,6 +524,9 @@ pub struct WordApp {
     /// then the whole window drawn in software, so animations that follow the system stop
     /// ([`WordApp::set_software_drawing`]).
     software_drawing: bool,
+    /// Whether a live OS translucent backdrop (macOS vibrancy, Windows 11 Mica/Acrylic) is active
+    /// on the current window(s); false falls back to opaque solid fills.
+    os_material_active: bool,
     /// The most pixels per point Auto may draw at on this screen ([`theme::auto_scale_limit`], #4030).
     auto_scale_limit: f32,
     /// A pre-#822 interface size (percent on top of the display scale) waiting for the first frame

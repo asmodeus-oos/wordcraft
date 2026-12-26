@@ -356,7 +356,7 @@ impl<'a> TableBorders<'a> {
 
 /// The face and edge of a resize handle at `r`.
 fn resize_handle(draw: &craft::ui::primitives::Draw<'_>, r: Rect, style: &TableBordersStyle) {
-    let shape = PaintShape::Rect(r, CornerRadius::ZERO);
+    let shape = PaintShape::Rect(r, CornerRadius::same(4));
     draw.fill(&shape, style.face);
     draw.stroke(&shape, StrokeWidth::Thin, style.edge);
 }

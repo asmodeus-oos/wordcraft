@@ -119,15 +119,15 @@ pub fn specs() -> Vec<CommandSpec> {
                 Ok(json!({"value": "toggle"}))
             }
             Some(Value::String(name)) => match name.as_str() {
-                "light" | "dark" | "system" => {
+                "light" | "dark" | "black" | "system" => {
                     s.push_ui_request(json!({"interfaceTheme": name}));
                     Ok(json!({"value": name}))
                 }
-                _ => Err(CmdError::Params("interface theme: light|dark|system".into())),
+                _ => Err(CmdError::Params("interface theme: light|dark|black|system".into())),
             },
-            _ => Err(CmdError::Params("interface theme: light|dark|system".into())),
+            _ => Err(CmdError::Params("interface theme: light|dark|black|system".into())),
         })
-        .params(r#"{"value"?: "light" | "dark" | "system"; without it, toggles light and dark}"#)
+        .params(r#"{"value"?: "light" | "dark" | "black" | "system"; without it, toggles light and dark}"#)
         .pure(),
         CommandSpec::new("view.stylesPane", "Styles Pane", "Home › Styles", |s, v| toggle(s, v, |x| &mut x.styles_pane)).pure(),
         // Where the Styles pane sits: docked right or left, or floating (#1756). No `dock` reads it.

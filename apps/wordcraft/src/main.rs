@@ -77,6 +77,14 @@ struct App {
     /// The app binary's last step as the app leaves, run once at the end of `finish` (a Nightly
     /// quit ends the process inside AppKit's terminate, after eframe's `on_exit`).
     exit: Option<Box<dyn FnOnce()>>,
+    /// The last `(material, dark)` backdrop pushed to the OS windows; re-applied when either
+    /// changes or a new native window attaches.
+    applied_backdrop: Option<(wordcraft_ui_egui::theme::BackdropMaterial, bool)>,
+    /// Set by `ChildWindows::window_attached` so the next UI pass applies the OS backdrop to a
+    /// newly opened document window.
+    backdrop_dirty: Arc<std::sync::atomic::AtomicBool>,
+    /// Counts first-paint retries while waiting for a newly created native window to become visible.
+    backdrop_retries: u8,
 }
 
 impl App {
@@ -112,6 +120,25 @@ impl App {
             embed::before_ui(ui.ctx(), frame);
             #[cfg(target_os = "linux")]
             self.app.set_chooser_parents(chooser_parents(frame, &self.dialog_windows));
+            let wanted = (self.app.backdrop_material(), self.app.ui_is_dark_public());
+            let dirty = self.backdrop_dirty.swap(false, std::sync::atomic::Ordering::AcqRel);
+            let changed = dirty || self.applied_backdrop != Some(wanted);
+            if changed {
+                self.backdrop_retries = 0;
+            }
+            let retry = wanted.0.wants_translucency() && !self.app.os_material_active() && self.backdrop_retries < 15;
+            if changed || retry {
+                let prev_active = self.app.os_material_active();
+                let active = craft::window::apply_backdrop("", wanted.0.window_backdrop(), wanted.1);
+                if wanted.0.wants_translucency() && !active {
+                    self.backdrop_retries = self.backdrop_retries.saturating_add(1);
+                }
+                if active != prev_active {
+                    self.app.set_os_material_active(active);
+                    ui.ctx().request_repaint();
+                }
+                self.applied_backdrop = Some(wanted);
+            }
         }
         self.app.ui(ui);
         self.app.show_print_properties(ui.ctx());
@@ -195,6 +222,9 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         self.ui_pass(ui, Some(frame));
     }
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        self.app.clear_color()
+    }
     fn on_exit(&mut self) {
         self.finish();
     }
@@ -270,6 +300,7 @@ struct ChildWindows {
     drops: IntakeSender,
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     dialogs: Arc<DialogWindows>,
+    backdrop_dirty: Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// Native attachment identities prevent a detached window from removing its viewport's replacement.
@@ -292,6 +323,7 @@ impl eframe::ViewportHooks for ChildWindows {
             windows.retain(|(attached, _)| attached.viewport_id() != key.viewport_id());
             windows.push((key, window));
         }
+        self.backdrop_dirty.store(true, std::sync::atomic::Ordering::Release);
     }
 
     #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -829,6 +861,7 @@ fn main() -> eframe::Result {
             .with_inner_size([1440.0, 920.0])
             .with_min_inner_size(wordcraft_ui_egui::window_geometry::MIN_SIZE)
             .with_drag_and_drop(true)
+            .with_transparent(true)
             .with_fullsize_content_view(true)
             .with_titlebar_shown(false)
             .with_title_shown(false),
@@ -886,10 +919,12 @@ fn main() -> eframe::Result {
     let drops = intake.sender();
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     let dialog_windows = Arc::new(DialogWindows::default());
+    let backdrop_dirty = Arc::new(std::sync::atomic::AtomicBool::new(true));
     options.viewport_hooks = Some(Arc::new(ChildWindows {
         drops: drops.clone(),
         #[cfg(any(target_os = "macos", target_os = "linux"))]
         dialogs: dialog_windows.clone(),
+        backdrop_dirty: backdrop_dirty.clone(),
     }));
     #[cfg(target_os = "macos")]
     let _apple_events = craft::platform::open::apple_events::install(sender);
@@ -1104,6 +1139,9 @@ fn main() -> eframe::Result {
             settings,
             spool,
             control: control_server,
+            applied_backdrop: None,
+            backdrop_dirty,
+            backdrop_retries: 0,
             exit: Some(Box::new(move || {
                 nightly_session::finish_once(&session_for_exit, noticed_for_exit.load(std::sync::atomic::Ordering::Relaxed));
             })),
@@ -1326,6 +1364,9 @@ mod smoke {
                     settings,
                     spool,
                     control: None,
+                    applied_backdrop: None,
+                    backdrop_dirty: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+                    backdrop_retries: 0,
                     exit: None,
                 },
                 frames,

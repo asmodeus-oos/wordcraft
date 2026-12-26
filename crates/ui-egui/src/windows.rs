@@ -636,11 +636,13 @@ impl WordApp {
         let ids: Vec<WindowId> = self.windows.list.ids().filter(|&id| windowless || id != root).collect();
         let mut closes = Vec::new();
         let mut failed = Vec::new();
+        let transparent = self.backdrop_material().wants_translucency();
         for id in ids {
             let Some(w) = self.windows.list.get_mut(id) else { continue };
             let (raise, place) = (std::mem::take(&mut w.raise), std::mem::take(&mut w.place));
             let mut window = DocumentWindow::new(Self::title_in(&menu, id))
                 .id(window_container_id(id))
+                .transparent(transparent)
                 .overlay(|overlay| overlay.size_limits(SizeLimits::at_least(MIN_SIZE)));
             if raise {
                 window = window.raise();

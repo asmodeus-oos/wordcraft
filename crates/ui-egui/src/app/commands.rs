@@ -847,6 +847,16 @@ impl WordApp {
     }
 
     /// Commands that live in the UI layer.
+    fn ui_backdrop_material(&mut self, value: Option<&str>) -> Result<Value, String> {
+        if let Some(v) = value {
+            match theme::BackdropMaterial::from_code(v) {
+                Some(m) => self.ui.backdrop_material = m,
+                None => return Err(format!("unknown backdrop material {v:?}; use automatic, solid, mica, micaAlt, acrylic or vibrancy")),
+            }
+        }
+        Ok(json!({"value": self.ui.backdrop_material.code(), "active": self.os_material_active()}))
+    }
+
     pub(crate) fn ui_command(&mut self, id: &str, p: &Value) -> Option<Result<Value, String>> {
         let s = |k: &str| p.get(k).and_then(Value::as_str);
         Some(Ok(match id {
@@ -964,15 +974,16 @@ impl WordApp {
                 json!({"dark": dark, "theme": self.ui.theme.code()})
             }
             "ui.theme" => {
-                // `light`, `dark` or `system` (follow the OS appearance); no value reads it.
+                // `light`, `dark`, `black` or `system` (follow the OS appearance); no value reads it.
                 if let Some(v) = s("value") {
                     match theme::Appearance::from_code(v) {
                         Some(a) => self.ui.theme = a,
-                        None => return Some(Err(format!("unknown theme {v:?}; use light, dark or system"))),
+                        None => return Some(Err(format!("unknown theme {v:?}; use light, dark, black or system"))),
                     }
                 }
                 json!({"theme": self.ui.theme.code(), "dark": self.ui_is_dark()})
             }
+            "ui.backdropMaterial" => return Some(self.ui_backdrop_material(s("value"))),
             // The chord Mod+Shift+0 is this command's default; the keymap decides a user's binding.
             "ui.resetInterfaceSize" => return self.ui_command("ui.interfaceSize", &json!({"value": "auto"})),
             "ui.interfaceSize" => {
@@ -1638,6 +1649,7 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.keytips"
             | "ui.dark"
             | "ui.theme"
+            | "ui.backdropMaterial"
             | "ui.interfaceSize"
             | "ui.resetInterfaceSize"
             | "ui.animations"

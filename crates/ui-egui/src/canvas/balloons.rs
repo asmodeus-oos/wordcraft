@@ -286,7 +286,7 @@ impl Component for MarkupColumn<'_> {
                 Rect::from_min_max(Pos2::new(page.rect.max.x, page.rect.min.y), Pos2::new(page.rect.max.x + w, page.rect.max.y))
             };
             if area.intersects(cx.rect) {
-                draw.fill(&PaintShape::Rect(area, CornerRadius::ZERO), cx.style.area);
+                draw.fill(&PaintShape::Rect(area, CornerRadius::same(8)), cx.style.area);
                 let x = if rtl { area.max.x } else { area.min.x };
                 draw.stroke(&PaintShape::Path(vec![Pos2::new(x, area.min.y), Pos2::new(x, area.max.y)]), StrokeWidth::Thin, cx.style.edge);
             }

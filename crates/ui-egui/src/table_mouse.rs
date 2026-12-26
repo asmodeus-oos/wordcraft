@@ -371,7 +371,7 @@ impl<'a> TableMouse<'a> {
 
 /// The move handle: a small square with arrows in four directions.
 fn move_handle(draw: &Draw<'_>, r: Rect, style: &TableMouseStyle) {
-    let square = PaintShape::Rect(r, CornerRadius::same(1));
+    let square = PaintShape::Rect(r, CornerRadius::same(4));
     draw.fill(&square, style.face);
     draw.stroke(&square, StrokeWidth::Thin, style.edge);
     let (c, k) = (r.center(), r.width() * 0.34);

@@ -197,17 +197,31 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     let _ = Row::new().fill().show(ui, |ui, _| {
         side_menu(ui, band, &current, has_document, show_discord, &choice);
         let print = current == "print";
-        // Stacked rows' spacing between a page's controls, as production's (Browse… over Browse in WordCraft…).
-        // The page stands on the window's background (production's `t.ribbon`, #f9f9f9 light), not the white panel,
-        // a page's margin off the window and the side menu (production's 40 pt sides, 30 pt top).
-        let mut body = Stack::new().fill().pad(Pad::Page).gap(Gap::Stack).surface(SurfaceKind::Background);
-        // The Print page fills the pane and scrolls its settings and its preview itself (#1156).
-        if !print {
-            body = body.scroll(Scroll::vertical());
-        }
-        let _ = body.show(ui, |ui, _| {
-            ui.add_space(page_band);
-            page_body(ui, app, &current);
+        // RustyFiles silhouette: translucent side menu beside an 8 px rounded floating content card
+        // with a 1 px hairline border, inset cleanly from the window edges.
+        let tokens = craft::ui::runtime::env::Env::of(ui).tokens.clone();
+        let card_margin = 8.0;
+        let card_radius = egui::CornerRadius::same(tokens.shape.radius.panel.max(8.0).round() as u8);
+        let card_fill = rgba_color(tokens.color.surface.panel);
+        let card_stroke = egui::Stroke::new(1.0, rgba_color(tokens.color.line.border));
+        let card_frame = egui::Frame::new().fill(card_fill).stroke(card_stroke).corner_radius(card_radius).outer_margin(egui::Margin {
+            left: 0,
+            right: card_margin as i8,
+            top: (band + card_margin).min(127.0) as i8,
+            bottom: card_margin as i8,
+        });
+        card_frame.show(ui, |ui| {
+            let mut body = Stack::new().fill().pad(Pad::Page).gap(Gap::Stack);
+            // The Print page fills the pane and scrolls its settings and its preview itself (#1156).
+            if !print {
+                body = body.scroll(Scroll::vertical());
+            }
+            let _ = body.show(ui, |ui, _| {
+                if page_band > 0.0 && band == 0.0 {
+                    ui.add_space(page_band);
+                }
+                page_body(ui, app, &current);
+            });
         });
     });
     if choice.about.get() {
@@ -242,7 +256,7 @@ fn page_body(ui: &mut Ui, app: &mut WordApp, page: &str) {
 // SideMenu would paint a hover band across the whole target, beyond the arrow's outline.
 const BACK: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("wordcraft.file-back", |tokens: &Tokens| {
     let clear = Rgba::TRANSPARENT;
-    let ink = tokens.color.text.on_strong;
+    let ink = tokens.color.text.normal;
     VariantLook::new(States::new(clear, clear, clear, clear), States::new(ink, ink, ink, ink.with_alpha(110))).radius(RadiusStep::Full)
 });
 
@@ -278,7 +292,7 @@ fn back_button(ui: &mut Ui) {
     let back = IconButton::command(IconSpec::glyph(&BackArrow), BackstagePageCommand::Back).variant(Variant::Custom(BACK)).show_at(ui, hit);
     if back.enabled() && back.hovered() {
         // The side menu's 10% hover and 18% press layers, confined to the inside of the ring.
-        let ink = env.tokens.color.text.on_strong.with_alpha(if back.held { 46 } else { 26 });
+        let ink = env.tokens.color.text.normal.with_alpha(if back.held { 46 } else { 26 });
         ui.painter().circle_filled(hit.center(), icon * 0.72, rgba_color(ink));
     }
 }
@@ -292,7 +306,7 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
     let _ = Stack::new()
         .sizing(Sizing::FillHeight)
         .least_width(LeastWidth::SideMenu)
-        .surface(SurfaceKind::Brand)
+        .pad(Pad::Control)
         .label(label("File"))
         // v0.19.1's row pitch (~42 pt against the 38 pt rows): the theme's tight gap between the page rows.
         .gap(Gap::Tight)

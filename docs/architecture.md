@@ -89,3 +89,7 @@ crate name links to its source tree.
 | 2026-10-28 | major | Recounted workspace crates, layers and Rust source lines; refreshed proofing languages and documented current engine/layout module boundaries and source links |
 | 2026-10-10 | minor | `proof`: proofing languages (English, Polish), affix engine, Polish patterns; layout and engine route each run by its language |
 | 2026-10-10 | major | First committed architecture doc, from the crates' sources and `AGENTS.md` |
+
+## Design
+
+Visual design rules live in `docs/design.md` (light/dark modes, transparency and backdrop materials, tokens, accessibility, bot/assistant surface). The same rules are encoded for agents as the `design` skill at `skills/design/SKILL.md`. UI work must follow both.

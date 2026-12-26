@@ -140,11 +140,26 @@ impl WordApp {
                     return;
                 }
                 panes::show(app, ui, |ui, _cx, app| {
-                    if app.session.md_source.is_some() {
-                        crate::md_source::show(app, ui);
-                    } else {
-                        canvas::show(app, ui);
-                    }
+                    // RustyFiles workspace silhouette: central document canvas sits inside an
+                    // 8 px rounded floating card with a 1 px hairline border, separating it from
+                    // the translucent sidebar panes and window backdrop.
+                    let tokens = craft::ui::runtime::env::Env::of(ui).tokens.clone();
+                    let radius = egui::CornerRadius::same(tokens.shape.radius.surface.max(8.0).round() as u8);
+                    let fill = craft::ui::style::rgba_color(tokens.color.surface.canvas);
+                    let stroke = egui::Stroke::new(1.0, craft::ui::style::rgba_color(tokens.color.line.border));
+                    egui::Frame::new()
+                        .fill(fill)
+                        .stroke(stroke)
+                        .corner_radius(radius)
+                        .outer_margin(egui::Margin::symmetric(8, 4))
+                        .inner_margin(egui::Margin::same(2))
+                        .show(ui, |ui| {
+                            if app.session.md_source.is_some() {
+                                crate::md_source::show(app, ui);
+                            } else {
+                                canvas::show(app, ui);
+                            }
+                        });
                 });
                 if app.session.read_aloud.open && !stale(app) {
                     read_aloud::show(app, ui);

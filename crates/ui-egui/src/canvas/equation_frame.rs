@@ -163,9 +163,9 @@ impl Component for EquationFrameControl<'_> {
         let EquationFrame { outline, grip, strip } = equation_frame(self.page, self.bx, &style.sizes);
         let corner = CornerRadius::from(style.radius);
         if let Some(arg) = self.argument {
-            draw.fill(&PaintShape::Rect(arg, CornerRadius::ZERO), style.shade);
+            draw.fill(&PaintShape::Rect(arg, CornerRadius::same(4)), style.shade);
         }
-        draw.fill(&PaintShape::Rect(strip, CornerRadius::ZERO), style.soft);
+        draw.fill(&PaintShape::Rect(strip, CornerRadius::same(4)), style.soft);
         let (c, w) = (strip.center(), style.chevron / 2.0);
         draw.fill(&PaintShape::Polygon(vec![pos2(c.x - w, c.y - w / 2.0), pos2(c.x + w, c.y - w / 2.0), pos2(c.x, c.y + w / 2.0)]), style.accent);
         draw.stroke(&PaintShape::Rect(outline, corner), StrokeWidth::Thin, style.line);

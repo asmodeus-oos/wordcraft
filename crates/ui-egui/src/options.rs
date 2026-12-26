@@ -249,6 +249,7 @@ impl<'a> OptionsModel<'a> {
         match page {
             "general" => vec![
                 ("general.theme", Choice(ui.theme.code().to_string())),
+                ("general.backdropMaterial", Choice(ui.backdrop_material.code().to_string())),
                 ("general.interfaceSize", Choice(size)),
                 ("general.paperColor", Choice(id_of(&prefs.paper_color))),
                 ("general.textSmoothing", Choice(id_of(&prefs.text_smoothing))),
@@ -315,7 +316,7 @@ impl PreferencesModel for OptionsModel<'_> {
     fn pages(&self) -> Vec<PageSpec<'_>> {
         use crate::StatusCount;
         use crate::scroll::ScrollSpeed;
-        use crate::theme::{Animations, Appearance};
+        use crate::theme::{Animations, Appearance, BackdropMaterial};
         let app = &*self.app;
         let s = &self.strings;
         let prefs = &app.session.prefs;
@@ -342,6 +343,21 @@ impl PreferencesModel for OptionsModel<'_> {
                             tl!("Interface theme:"),
                             RowKind::choice(app.ui.theme.code(), entries(Appearance::ALL.iter().map(|a| (a.code(), tl!(a.label()))))),
                         ),
+                        RowSpec::new(
+                            "general.backdropMaterial",
+                            tl!("Window material:"),
+                            RowKind::choice(
+                                app.ui.backdrop_material.code(),
+                                entries(BackdropMaterial::ALL.iter().map(|m| (m.code(), tl!(m.label())))),
+                            ),
+                        )
+                        .help(if app.ui.theme == Appearance::Black {
+                            tl!("Black (OLED) always uses an opaque background. Switch to Light, Dark or System for translucent materials.")
+                        } else if app.os_material_active() {
+                            tl!("Translucent backdrop is active behind side menus and chrome. Choose Solid for an opaque window.")
+                        } else {
+                            tl!("Uses opaque fallback fills when the operating system or display server does not support translucent backdrops.")
+                        }),
                         RowSpec::new("general.interfaceSize", tl!("Interface size:"), RowKind::Custom).help(tl!(
                             "Makes the ribbon, menus and dialogs larger or smaller. Auto follows your system's display scaling; 100% is one screen pixel per point. Document zoom is separate."
                         )),
@@ -660,6 +676,7 @@ impl PreferencesModel for OptionsModel<'_> {
         use PrefValue::{Bool, Choice, Float, Int, Text};
         match (key, value) {
             ("general.theme", Choice(c)) => self.run("ui.theme", json!({"value": c})),
+            ("general.backdropMaterial", Choice(c)) => self.run("ui.backdropMaterial", json!({"value": c})),
             ("general.interfaceSize", Choice(c)) => match c.parse::<u16>() {
                 Ok(percent) => self.run("ui.interfaceSize", json!({"percent": percent})),
                 Err(_) => self.run("ui.interfaceSize", json!({"value": "auto"})),

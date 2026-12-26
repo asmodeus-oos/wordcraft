@@ -113,7 +113,7 @@ fn paint_sheet_edge(draw: &ContentPainterCx, picture: Rect) {
     let edge_color = draw.ink_on(SurfaceKind::Well);
     let scale = painter.ctx().pixels_per_point();
     let Some(bands) = sheet_edge_bands(picture, painter.clip_rect(), scale) else {
-        painter.rect_stroke(picture.expand(1.0 / scale), 0, Stroke::new(EDGE_WIDTH, edge_color), StrokeKind::Outside);
+        painter.rect_stroke(picture.expand(1.0 / scale), 6, Stroke::new(EDGE_WIDTH, edge_color), StrokeKind::Outside);
         return;
     };
     let mut edge = Mesh::default();

@@ -62,7 +62,7 @@ fn read_listing(app: &WordApp) -> PersonalListing {
 /// Paints a personal template card thumbnail: a white page surface with a centered 44×44 pt
 /// `documentTemplate` icon (#7373).
 pub(super) fn paint_personal_card(cx: &ContentPainterCx, rect: Rect) {
-    cx.data_shapes([Shape::rect_filled(rect, 2.0, Color32::WHITE)]);
+    cx.data_shapes([Shape::rect_filled(rect, 8.0, Color32::WHITE)]);
     let icon_rect = Rect::from_center_size(rect.center(), vec2(44.0, 44.0));
     cx.icon(icon_rect, &crate::icons::spec("documentTemplate").data_color(DataColor::new(Color32::from_gray(150))));
 }

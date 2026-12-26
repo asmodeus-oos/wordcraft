@@ -269,7 +269,7 @@ fn paint_strip(cx: &ContentPainterCx, r: Rect, cells: Vec<DataColor>) {
         for (k, color) in cells.into_iter().enumerate() {
             let x = r.left() + k as f32 * w;
             let cell = Rect::from_min_size(pos2(x, r.top()), vec2(w, r.height()));
-            d.data_fill(&PaintShape::Rect(cell, CornerRadius::ZERO), color);
+            d.data_fill(&PaintShape::Rect(cell, CornerRadius::same(4)), color);
             // The theme's divider separates neighbours, so no spacing literal is needed.
             if k > 0 {
                 d.rule(RuleKind::Divider, pos2(x, r.top()), pos2(x, r.bottom()));

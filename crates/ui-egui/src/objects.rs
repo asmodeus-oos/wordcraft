@@ -739,7 +739,7 @@ impl ObjectGesture {
         {
             let r = screen_rect(pp, drop.caret);
             let bar = Rect::from_min_max(egui::pos2(r.left() - 1.5, r.top()), egui::pos2(r.left() + 1.5, r.bottom()));
-            draw.data_fill(&PaintShape::Rect(bar, CornerRadius::ZERO), DataColor::new(drop.color));
+            draw.data_fill(&PaintShape::Rect(bar, CornerRadius::same(2)), DataColor::new(drop.color));
         }
     }
 

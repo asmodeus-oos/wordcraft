@@ -140,8 +140,8 @@ impl DefineBulletForm {
                 let k = rect.height() / PREVIEW_H;
                 let row = 17.0 * k;
                 let mut shapes = vec![
-                    egui::Shape::rect_filled(rect, 2.0, Color32::WHITE),
-                    egui::Shape::rect_stroke(rect, 2.0, egui::Stroke::new(1.0, Color32::from_gray(160)), egui::StrokeKind::Inside),
+                    egui::Shape::rect_filled(rect, 6.0, Color32::WHITE),
+                    egui::Shape::rect_stroke(rect, 6.0, egui::Stroke::new(1.0, Color32::from_gray(160)), egui::StrokeKind::Inside),
                 ];
                 // Positions in points, scaled so 4.5 inches fit, as in Define New Multilevel List.
                 let scale = (rect.width() - 16.0) / 324.0;
@@ -149,7 +149,7 @@ impl DefineBulletForm {
                 let (aligned_at, text_at) = (left + 18.0 * scale, left + 36.0 * scale);
                 let bar = |shapes: &mut Vec<egui::Shape>, y: f32, from: f32, gray: u8| {
                     let r = Rect::from_min_max(pos2(from, y - 2.0), pos2(rect.right() - 8.0, y + 2.0));
-                    shapes.push(egui::Shape::rect_filled(r, 1.0, Color32::from_gray(gray)));
+                    shapes.push(egui::Shape::rect_filled(r, 2.0, Color32::from_gray(gray)));
                 };
                 let glyph = preview_pt * scale / 0.7;
                 let sized = wordcraft_doc::props::CharProps { size: Some(preview_pt * scale), ..chr.clone() };

@@ -31,8 +31,8 @@ pub(crate) fn sample_card(label: &str, lines: Vec<(usize, String, String)>, righ
         let count = lines.len().max(1) as f32;
         let row = ((rect.height() - 6.0).max(1.0) / count).min(17.0);
         let hairline = 1.0 / p.ctx().pixels_per_point();
-        p.rect_filled(rect, 2_u8, paper);
-        p.rect_stroke(rect, 2_u8, egui::Stroke::new(hairline, cx.ink().gamma_multiply(0.4)), egui::StrokeKind::Inside);
+        p.rect_filled(rect, 6_u8, paper);
+        p.rect_stroke(rect, 6_u8, egui::Stroke::new(hairline, cx.ink().gamma_multiply(0.4)), egui::StrokeKind::Inside);
         let font = egui::FontId::proportional((row * 0.8).min(11.0));
         let (pad, indent, gap) = (8.0, 12.0, 3.0);
         let top = rect.top() + (rect.height() - row * count) / 2.0;

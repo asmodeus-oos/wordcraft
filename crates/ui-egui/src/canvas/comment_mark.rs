@@ -153,7 +153,7 @@ impl Component for CommentMark<'_> {
     fn paint(&mut self, ui: &mut PaintUi<'_>, cx: &Cx<'_, Self>) {
         let draw = ui.draw();
         for &rect in self.rects {
-            draw.stroke(&PaintShape::Rect(rect, CornerRadius::ZERO), StrokeWidth::Medium, cx.style.outline);
+            draw.stroke(&PaintShape::Rect(rect, CornerRadius::same(4)), StrokeWidth::Medium, cx.style.outline);
         }
     }
 

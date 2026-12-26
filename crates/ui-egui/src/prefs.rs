@@ -54,8 +54,11 @@ pub struct Prefs {
     /// The font pickers' stars and Recently Used Fonts (the section at the top of the font list,
     /// #2068), shared by every font box.
     pub font_picker: craft::font_manager::picker::FontPickerSettings,
-    /// Interface theme: light, dark, or follow the OS appearance (#115).
+    /// Interface theme: light, dark, black (OLED), or follow the OS appearance (#115).
     pub theme: theme::Appearance,
+    /// Behind-window backdrop material (Automatic, Solid, Mica, Mica Alt, Acrylic, Vibrancy).
+    #[serde(default, alias = "backdropMaterial")]
+    pub backdrop_material: theme::BackdropMaterial,
     /// Interface size (#475, #822): Auto (the display scale the system reports) or an absolute
     /// size in percent. Junk saved values read as Auto; out-of-range ones are clamped to 50–300 %.
     #[serde(rename = "uiScale")]
@@ -213,6 +216,7 @@ impl Default for Prefs {
             recent_colors: Vec::new(),
             font_picker: craft::font_manager::picker::FontPickerSettings::default(),
             theme: theme::Appearance::default(),
+            backdrop_material: theme::BackdropMaterial::default(),
             interface_size: theme::InterfaceSize::default(),
             legacy_interface_size: None,
             animations: theme::Animations::default(),

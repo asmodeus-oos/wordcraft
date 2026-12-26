@@ -294,8 +294,8 @@ impl ListForm {
 fn preview(rows: Vec<PreviewRow>, edited: usize) -> impl Fn(&ContentPainterCx, Rect) {
     move |cx: &ContentPainterCx, rect: Rect| {
         cx.data_shapes([
-            egui::Shape::rect_filled(rect, 2.0, Color32::WHITE),
-            egui::Shape::rect_stroke(rect, 2.0, egui::Stroke::new(1.0, Color32::from_gray(160)), egui::StrokeKind::Inside),
+            egui::Shape::rect_filled(rect, 6.0, Color32::WHITE),
+            egui::Shape::rect_stroke(rect, 6.0, egui::Stroke::new(1.0, Color32::from_gray(160)), egui::StrokeKind::Inside),
         ]);
         let row = rect.height() / LEVELS as f32;
         // Positions are points, scaled so 4.5 inches fit.
@@ -326,7 +326,7 @@ fn preview(rows: Vec<PreviewRow>, edited: usize) -> impl Fn(&ContentPainterCx, R
                 };
                 let bar = Rect::from_min_max(pos2(text_x, top + row / 2.0 - 2.0), pos2(rect.right() - 8.0, top + row / 2.0 + 2.0));
                 if bar.width() > 0.0 {
-                    let draw_bar = |cx: &ContentPainterCx| cx.data_shapes([egui::Shape::rect_filled(bar, 1.0, Color32::BLACK)]);
+                    let draw_bar = |cx: &ContentPainterCx| cx.data_shapes([egui::Shape::rect_filled(bar, 2.0, Color32::BLACK)]);
                     cx.faded(0.45, draw_bar);
                 }
             };
