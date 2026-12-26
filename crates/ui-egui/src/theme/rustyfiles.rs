@@ -49,8 +49,8 @@ fn light_pins(translucent: bool) -> Pins {
         colors.insert(T::SurfaceCanvas, alpha(0xFF, 0xFF, 0xFF, 0.24));
         colors.insert(T::SurfacePage, alpha(0xFF, 0xFF, 0xFF, 0.24));
         colors.insert(T::SurfacePanel, alpha(0xFF, 0xFF, 0xFF, 0.46));
-        colors.insert(T::SurfaceRaised, alpha(0xFF, 0xFF, 0xFF, 0.84));
-        colors.insert(T::SurfaceSunken, alpha(0xFF, 0xFF, 0xFF, 0.52));
+        colors.insert(T::SurfaceRaised, Rgba::rgb(0xFF, 0xFF, 0xFF));
+        colors.insert(T::SurfaceSunken, Rgba::rgb(0xF6, 0xF6, 0xF8));
     } else {
         colors.insert(T::SurfaceBackground, Rgba::rgb(0xF3, 0xF3, 0xF3));
         colors.insert(T::SurfaceChrome, Rgba::rgb(0xF3, 0xF3, 0xF3));
@@ -86,8 +86,8 @@ fn dark_pins(translucent: bool) -> Pins {
         colors.insert(T::SurfaceCanvas, alpha(0x12, 0x12, 0x14, 0.24));
         colors.insert(T::SurfacePage, alpha(0x12, 0x12, 0x14, 0.24));
         colors.insert(T::SurfacePanel, alpha(0x22, 0x22, 0x26, 0.44));
-        colors.insert(T::SurfaceRaised, alpha(0x2A, 0x2A, 0x2E, 0.86));
-        colors.insert(T::SurfaceSunken, white(0.06));
+        colors.insert(T::SurfaceRaised, Rgba::rgb(0x2B, 0x2B, 0x2E));
+        colors.insert(T::SurfaceSunken, Rgba::rgb(0x1E, 0x1E, 0x21));
     } else {
         colors.insert(T::SurfaceBackground, Rgba::rgb(0x20, 0x20, 0x20));
         colors.insert(T::SurfaceChrome, Rgba::rgb(0x20, 0x20, 0x20));
