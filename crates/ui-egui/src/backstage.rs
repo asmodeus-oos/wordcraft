@@ -323,13 +323,7 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
         // The community link above About, both at the reading start, as production's bottom links: rows of the side
         // menu place too, so they read in the rail's white ink over the brand colour, not a panel button's dark ink.
         .footer(move |ui, _| {
-            with_env(
-                ui,
-                |overrides| {
-                    overrides.values.set(ControlPlace::SideMenu);
-                },
-                |ui| footer_links(ui, show_discord, choice),
-            );
+            footer_links(ui, show_discord, choice);
         })
         .show(ui, |ui, _| {
             let _ = inspect::record(ui, crate::keytips::backstage_region(), |ui| {
@@ -345,20 +339,50 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
         });
 }
 
-/// The side menu's foot: the community link (unless the user turned it off) above About.
+/// The side menu's foot: About and the community link (unless the user turned it off) as
+/// `BACK`-styled icon buttons with flexible space between them.
 fn footer_links(ui: &mut Ui, show_discord: bool, choice: &MenuChoice) {
+    let env = Env::of(ui);
+    let pad = &env.tokens.space.pad;
+    let icon = env.tokens.size.icon.lg;
+    let side = 32.0_f32;
+    let slot = side.max(icon + 2.0 * pad.roomy);
+    let available = ui.available_rect_before_wrap();
+    let (_, mut row) = ui.allocate_space(egui::vec2(2.0 * slot, side + 4.0));
+    row.max.x = available.right();
+    let flow = Flow::new(row, env.direction.is_rtl());
+    let (start_col, rest) = flow.take_start(slot);
+    let about_rect = egui::Rect::from_center_size(start_col.center(), egui::Vec2::splat(side));
+    let about_btn = IconButton::new(IconSpec::svg(IconId::new("railAbout")))
+        .label(label("About"))
+        .tooltip(label("About"))
+        .id_salt("backstage-about")
+        .variant(Variant::Custom(BACK));
+    if clicked(&about_btn.show_at(ui, about_rect)) {
+        choice.about.set(true);
+    }
     if show_discord {
-        // The face paints the translated name, which is also the accessible name, so it starts with what is seen.
-        let button = menu_button("Discord community", crate::icons::id("discordPill")).id_salt("backstage-discord");
-        if clicked(&button.show(ui)) {
+        let (end_col, _) = rest.take_end(slot);
+        let discord_rect = egui::Rect::from_center_size(end_col.center(), egui::Vec2::splat(side));
+        let discord_btn = IconButton::new(IconSpec::svg(crate::icons::id("discordPill")))
+            .label(label("Discord community"))
+            .tooltip(label("Discord community"))
+            .id_salt("backstage-discord")
+            .variant(Variant::Custom(BACK));
+        if clicked(&discord_btn.show_at(ui, discord_rect)) {
             choice.discord.set(true);
         }
     }
-    if clicked(&menu_button("About", IconId::new("railAbout")).id_salt("backstage-about").show(ui)) {
-        choice.about.set(true);
-    }
     #[cfg(any(target_os = "linux", target_os = "windows"))]
-    let _ = menu_button("Exit", crate::icons::id("closeOutline")).id_salt("backstage-exit").command(CommandRef::new("ui.quit")).show(ui);
+    with_env(
+        ui,
+        |overrides| {
+            overrides.values.set(ControlPlace::SideMenu);
+        },
+        |ui| {
+            let _ = menu_button("Exit", crate::icons::id("closeOutline")).id_salt("backstage-exit").command(CommandRef::new("ui.quit")).show(ui);
+        },
+    );
 }
 
 /// All destinations use the same leading icon slot and text column, including the footer.

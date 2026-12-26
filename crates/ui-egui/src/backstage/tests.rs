@@ -994,15 +994,18 @@ fn footer_actions_stay_at_the_bottom_of_a_side_menu_that_fits() {
     assert!(about.min.y >= options.max.y, "About is below Options: {about:?} {options:?}");
     assert!(about.max.y <= 900.0, "About is inside the window: {about:?}");
     let discord = h.get_by_label("Discord community").rect();
-    assert!(discord.max.y <= about.min.y + 1.0, "the community link is above About: {discord:?} {about:?}");
-    assert!((about.min.x - options.min.x).abs() < 1.0 && about.width() > 80.0, "About spans the menu: {about:?}");
-    assert!((about.min.x - options.min.x).abs() < 1.0, "in the same column: {about:?} {options:?}");
+    assert!(discord.min.y >= options.max.y, "Discord is below Options: {discord:?} {options:?}");
+    assert!(discord.max.y <= 900.0, "Discord is inside the window: {discord:?}");
+    assert!((about.center().y - discord.center().y).abs() < 1.0, "About and Discord share one footer row: {about:?} {discord:?}");
+    assert!((about.width() - about.height()).abs() < 1.0, "About is a square icon button: {about:?}");
+    assert!((discord.width() - discord.height()).abs() < 1.0, "Discord is a square icon button: {discord:?}");
+    assert!(discord.min.x > about.max.x + 40.0, "flexible space fills between About and Discord: {about:?} {discord:?}");
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     {
         let exit = h.get_by_label("Exit").rect();
         assert!(exit.min.y >= about.max.y, "Exit follows About: {about:?} {exit:?}");
         assert!(exit.max.y <= 900.0 && exit.max.y > 820.0, "Exit is at the foot of the window: {exit:?}");
-        assert!((exit.min.x - about.min.x).abs() < 1.0, "Exit spans the menu: {about:?} {exit:?}");
+        assert!((exit.min.x - options.min.x).abs() < 1.0, "Exit spans the menu: {options:?} {exit:?}");
     }
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     assert!(about.max.y > 820.0, "About remains at the foot of the window: {about:?}");

@@ -29,7 +29,7 @@ pub(crate) fn paint(cx: &ContentPainterCx, rect: egui::Rect, store: &Thumbnails<
     let state = store.state(cx.painter.ctx(), source, key, &request, Priority::VISIBLE);
     let paint = ThumbPaint::default().fit(ThumbFit::Cover).checker(false).paper(DataColor::new(egui::Color32::WHITE));
     if !store.paint(cx, rect, &state, &paint) {
-        cx.surface(rect, SurfaceKind::Sunken, Corners::None);
+        cx.surface(rect, SurfaceKind::Sunken, Corners::All);
     }
 }
 
